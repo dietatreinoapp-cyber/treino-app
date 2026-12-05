@@ -1,0 +1,231 @@
+@import "tailwindcss" source(none);
+@source "../src";
+@import "tw-animate-css";
+
+@custom-variant dark (&:where(.dark, .dark *, [data-theme="dark"], [data-theme="dark"] *));
+
+@theme inline {
+  --font-display: "Geom", "Work Sans", sans-serif;
+  --font-sans: "Work Sans", sans-serif;
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --radius-2xl: calc(var(--radius) + 8px);
+  --color-exercise-surface: var(--exercise-surface);
+  --color-set-surface: var(--set-surface);
+  --color-set-pill: var(--set-pill);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-success: var(--success);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --shadow-sm: 0 1px 3px 0 var(--surface-shadow), 0 1px 2px -1px var(--surface-shadow);
+}
+
+:root {
+  --brand-green: oklch(0.36391434 0.05176934 172.09686);
+  --brand-cream: oklch(0.95877226 0.01269568 86.8298);
+  --brand-orange: oklch(0.66062363 0.19678811 35.30967);
+  --brand-graphite: oklch(0.21342 0 0);
+  --radius: 0.75rem;
+  color-scheme: light;
+  --background: var(--brand-cream);
+  --foreground: var(--brand-graphite);
+  --card: oklch(0.99 0.005 85);
+  --card-foreground: var(--brand-graphite);
+  --exercise-surface: oklch(1 0 0 / 0.78);
+  --set-surface: oklch(1 0 0 / 0.6);
+  --set-pill: color-mix(in oklab, var(--brand-green) 6.5%, transparent);
+  --primary: var(--brand-green);
+  --primary-foreground: var(--brand-cream);
+  --secondary: oklch(0.92 0.02 85);
+  --secondary-foreground: var(--brand-green);
+  --muted: oklch(0.92 0.015 85);
+  --muted-foreground: oklch(0.45 0.02 160);
+  --accent: var(--brand-orange);
+  --accent-foreground: oklch(0.98 0.005 85);
+  --destructive: oklch(0.577 0.245 27.325);
+  --destructive-foreground: oklch(0.98 0 0);
+  --success: var(--brand-green);
+  --border: oklch(0.87 0.02 85);
+  --input: var(--border);
+  --ring: var(--brand-orange);
+  --surface-shadow: oklch(0.2 0.02 165 / 0.06);
+}
+
+.dark,
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --background: oklch(0.19 0.012 165);
+  --foreground: oklch(0.93 0.01 85);
+  --card: oklch(0.23 0.015 165);
+  --card-foreground: oklch(0.93 0.01 85);
+  --primary: oklch(0.45 0.07 165);
+  --primary-foreground: oklch(0.95 0.01 85);
+  --secondary: oklch(0.28 0.02 165);
+  --secondary-foreground: oklch(0.93 0.01 85);
+  --muted: oklch(0.26 0.015 165);
+  --muted-foreground: oklch(0.72 0.015 85);
+  --destructive: oklch(0.65 0.2 25);
+  --border: oklch(0.32 0.02 165);
+  --input: var(--border);
+  --success: var(--primary);
+  --surface-shadow: oklch(0.1 0.012 165 / 0.18);
+  --exercise-surface: var(--card);
+  --set-surface: oklch(0.26 0.015 165 / 0.7);
+  --set-pill: oklch(0.32 0.02 165 / 0.6);
+}
+
+@layer base {
+  * { border-color: var(--color-border); }
+  body { background-color: var(--color-background); color: var(--color-foreground); font-family: var(--font-sans); letter-spacing: 0; }
+  h1, h2, h3, h4 { color: var(--foreground); font-family: var(--font-display); letter-spacing: 0; }
+  button, input { letter-spacing: 0; }
+  input { background: transparent; }
+  input:focus { outline: none; }
+}
+
+@utility font-display { font-family: var(--font-display); letter-spacing: 0; font-weight: 500; }
+@utility field {
+  border-radius: var(--radius-md);
+  background: var(--color-secondary);
+  border: 1px solid transparent;
+  padding: 0.65rem 0.75rem;
+  &:focus { border-color: var(--color-ring); }
+}
+
+/* Original transparent artwork; the student header clips only the symbol. */
+.brand-signature {
+  width: 100%;
+  max-width: 380px;
+  padding-block: 0.75rem;
+}
+.brand-signature-art {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 768 / 178;
+  object-fit: contain;
+}
+.brand-signature-symbol {
+  flex: none;
+  width: 3.5rem;
+  aspect-ratio: 178 / 178;
+  overflow: hidden;
+}
+.brand-signature-symbol img {
+  display: block;
+  height: 100%;
+  width: auto;
+  max-width: none;
+}
+.brand-signature-name { color: var(--foreground); }
+.workout-shell { border-top: 3px solid var(--accent); }
+.workout-shell > header { padding-top: 2rem; padding-bottom: 0.5rem; }
+html.embed-mode {
+  --embed-gutter: 1rem;
+  overflow-x: hidden;
+}
+html.embed-mode *,
+html.embed-mode *::before,
+html.embed-mode *::after {
+  box-sizing: border-box;
+}
+html.embed-mode,
+html.embed-mode body {
+  margin: 0;
+  padding: 0;
+  min-height: 100%;
+  height: 100%;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  overflow-x: hidden;
+}
+html.embed-mode .workout-embed-root,
+html.embed-mode .workout-embed-bound {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+}
+html.embed-mode .workout-embed-gutter {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  padding-inline: var(--embed-gutter);
+  overflow-x: clip;
+}
+html.embed-mode .workout-embed-root {
+  overflow-x: clip;
+}
+html.embed-mode .workout-embed-copy {
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+html.embed-mode .workout-embed-rest {
+  left: 0;
+  right: 0;
+  width: 100%;
+  max-width: 100%;
+}
+.workout-shell--embedded {
+  border-top: none;
+  min-height: 100%;
+  box-shadow: none;
+}
+html.embed-mode .workout-shell--embedded fieldset {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+html.embed-mode .workout-shell--embedded .exercise-card {
+  min-width: 0;
+  max-width: 100%;
+}
+html.embed-mode .workout-shell--embedded .field,
+html.embed-mode .workout-shell--embedded .set-pill,
+html.embed-mode .workout-shell--embedded input,
+html.embed-mode .workout-shell--embedded select,
+html.embed-mode .workout-shell--embedded textarea {
+  max-width: 100%;
+}
+html.embed-mode .workout-shell--embedded [data-tour="workout-day-select"] {
+  -webkit-overflow-scrolling: touch;
+}
+.exercise-card { padding: 1.25rem; }
+.exercise-card h3 { line-height: 1.4; }
+.set-pill {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--set-pill);
+  padding-inline: 0.75rem;
+}
+.set-pill:focus-within { border-color: var(--ring); outline: 2px solid var(--ring); outline-offset: 2px; }
+.set-pill input { width: 100%; min-width: 0; height: 2.75rem; font-family: var(--font-display); font-size: 1.25rem; font-weight: 500; font-variant-numeric: tabular-nums; }
+.set-pill input:disabled { opacity: 0.5; }
+.set-pill input::placeholder { color: var(--muted-foreground); }
+.exercise-card .field { background: var(--set-surface); border-color: var(--border); }
+.login-screen { border-top: 6px solid var(--accent); }
+.login-heading { border-top: 1px solid var(--border); padding-top: 2rem; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition-duration: 0s !important; }
+}

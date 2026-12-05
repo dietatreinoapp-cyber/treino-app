@@ -1,0 +1,1 @@
+REVOKE EXECUTE ON FUNCTION public.assign_training_sheet(text,text,jsonb,jsonb) FROM PUBLIC, anon;

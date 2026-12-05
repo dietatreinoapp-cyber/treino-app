@@ -1,0 +1,2 @@
+DROP POLICY IF EXISTS guidelines_read ON public.workout_guidelines;
+CREATE POLICY guidelines_read ON public.workout_guidelines FOR SELECT TO authenticated USING (public.is_trainer() OR public.student_login_allowed());
