@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { NUTRITION_WORKOUTS_WEBHOOK_URL } from "@/lib/partner-apps";
 
 // Only identifiers cross the browser boundary; email and workout values are read
 // from authenticated, persisted data, never from a caller-supplied payload.
@@ -38,7 +39,7 @@ export const sendCompletedWorkout = createServerFn({ method: "POST" })
       ? { email: targetEmail, ...sessions[0] }
       : { email: targetEmail, sessions };
     try {
-      const response = await fetch("https://nutrition-hub-kit.lovable.app/api/public/workouts", {
+      const response = await fetch(NUTRITION_WORKOUTS_WEBHOOK_URL, {
         method: "POST",
         headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
         body: JSON.stringify(payload),
@@ -68,7 +69,7 @@ export const syncNutritionHistory = createServerFn({ method: "POST" })
     const sessions = buildNutritionSessions(Array.isArray(result.data?.history) ? result.data.history : []);
     if (!sessions.length) return { ok: true, count: 0 };
     try {
-      const response = await fetch("https://nutrition-hub-kit.lovable.app/api/public/workouts", {
+      const response = await fetch(NUTRITION_WORKOUTS_WEBHOOK_URL, {
         method: "POST",
         headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
         body: JSON.stringify({ email: account.data.user.email, sessions }),

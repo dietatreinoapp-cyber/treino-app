@@ -21,6 +21,7 @@ import { WorkoutProgress } from "@/components/WorkoutProgress";
 import { StudentProfile } from "@/components/StudentProfile";
 import { NoticeModal } from "@/components/StudentNotices";
 import { WorkoutOnboarding } from "@/components/WorkoutOnboarding";
+import { nutritionDiaryUrlFromBrowser } from "@/lib/partner-apps";
 
 type Data = { historyRevision: number; history: Session[]; drafts: Record<string, WorkoutDraft> };
 const json = (value: unknown) => value as Json;
@@ -51,6 +52,7 @@ export function WorkoutExperience({userId,email,embedded=false,trainer=false}: {
         ? "max-w-5xl"
         : "max-w-3xl";
   const contentLayout = studentEmbed ? "workout-embed-gutter pb-24 pt-2" : `mx-auto ${shellWidth} px-4 pb-32 pt-6 sm:px-6`;
+  const nutritionDiaryUrl = nutritionDiaryUrlFromBrowser();
   const deepLinkResolvedFor = useRef<string | null>(null);
   const [ownName,setOwnName]=useState("");
   useEffect(() => {let off=false;void supabase.from("student_access").select("nickname").eq("user_id",userId).maybeSingle().then(r => {if(!off)setOwnName(r.data?.nickname?.trim() ?? "");});return () => {off=true;};},[userId]);
@@ -121,7 +123,7 @@ export function WorkoutExperience({userId,email,embedded=false,trainer=false}: {
     return () => {cancelled=true;};
   },[admin,studentId,revision]);
   return <div className={`workout-shell ${studentEmbed ? "workout-shell--embedded workout-embed-bound min-h-full" : "min-h-screen"}`}>
-    {!studentEmbed && <header className={`mx-auto ${shellWidth} px-4 pt-6 sm:px-6`}><div className="mb-3 flex flex-wrap items-center justify-between gap-2">{!embedded && <a href="https://nutrition-hub-kit.lovable.app" className="inline-flex items-center gap-1.5 rounded-full border border-border px-3 py-1 text-xs text-muted-foreground transition-colors hover:text-foreground"><Utensils size={14}/>Voltar à Dieta</a>}{admin===false && data!==null && <div className="flex items-center gap-1"><WorkoutOnboarding key={userId} userId={userId} embedded={embedded}><NoticeModal userId={userId}/></WorkoutOnboarding><ThemeToggle/></div>}</div>{admin===false && !embedded && <MondayCheckinReminder/>}{!embedded && <div className="mb-5"><BrandSignature name={headerName}/></div>}
+    {!studentEmbed && <header className={`mx-auto ${shellWidth} px-4 pt-6 sm:px-6`}><div className="mb-3 flex flex-wrap items-center justify-between gap-2">{!embedded && <a href={nutritionDiaryUrl} className="inline-flex items-center gap-1.5 rounded-full border border-border px-3 py-1 text-xs text-muted-foreground transition-colors hover:text-foreground"><Utensils size={14}/>Voltar à Dieta</a>}{admin===false && data!==null && <div className="flex items-center gap-1"><WorkoutOnboarding key={userId} userId={userId} embedded={embedded}><NoticeModal userId={userId}/></WorkoutOnboarding><ThemeToggle/></div>}</div>{admin===false && !embedded && <MondayCheckinReminder nutritionDiaryUrl={nutritionDiaryUrl}/>}{!embedded && <div className="mb-5"><BrandSignature name={headerName}/></div>}
       {(!embedded || (trainer && admin)) && <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3"><div className="min-w-0"><p className="truncate text-xs text-muted-foreground">{email}</p><p className="mt-1 text-xs text-accent">{admin ? "Treinador" : "Aluno"}</p></div><div className="flex">{!(admin===false && data!==null) && <ThemeToggle/>}{!embedded && <Button variant="ghost" size="icon" title="Sair" aria-label="Sair" onClick={() => supabase.auth.signOut()}><LogOut/></Button>}</div></div>}
       {admin!==null && !studentEmbed && <><nav aria-label={admin ? "Gestão do treinador" : "Navegação do aluno"} className={`mt-5 grid gap-2 ${admin ? "grid-cols-3" : "grid-cols-1"}`}>{(admin ? [["treinos","Treino"],["alunos","Alunos"],["biblioteca","Biblioteca"]] as const : [["treinos","Treino"]] as const).map(([key,label]) => <Button key={key} variant={view===key ? "default" : "secondary"} onClick={() => setView(key)}>{label}</Button>)}</nav>{admin && (view==="treinos" || view==="perfil") && <label className="mt-5 block text-xs text-muted-foreground">Aluno<select aria-label="Aluno" className="field mt-2 h-12 w-full" value={studentId} onChange={e => setStudentId(e.target.value)}>{students.filter(s => s.user_id && s.registered).map(s => <option value={s.user_id ?? ""} key={s.email}>{s.nickname ? `${s.nickname} · ` : ""}{s.email}{s.user_id===userId ? " · Meu treino" : !s.active ? " · Bloqueado" : ""}</option>)}<option value={TEMPLATE_BANK_ID}>{TEMPLATE_BANK_NAME} · Modelos</option></select></label>}</>}
     </header>}
@@ -129,10 +131,10 @@ export function WorkoutExperience({userId,email,embedded=false,trainer=false}: {
   </div>;
 }
 
-function MondayCheckinReminder() {
+function MondayCheckinReminder({ nutritionDiaryUrl }: { nutritionDiaryUrl: string }) {
   const weekday = new Intl.DateTimeFormat("en-US",{timeZone:"America/Sao_Paulo",weekday:"short"}).format(new Date());
   if (weekday !== "Mon") return null;
-  return <a href="https://nutrition-hub-kit.lovable.app" className="mb-4 flex items-start gap-2 rounded-md border border-border bg-card px-3 py-2 text-xs text-muted-foreground transition-colors hover:text-foreground"><span aria-hidden>📅</span><span>Hoje é dia de feedback semanal! Lembre-se de abrir o app de nutrição para enviar seu peso e check-in.</span></a>;
+  return <a href={nutritionDiaryUrl} className="mb-4 flex items-start gap-2 rounded-md border border-border bg-card px-3 py-2 text-xs text-muted-foreground transition-colors hover:text-foreground"><span aria-hidden>📅</span><span>Hoje é dia de feedback semanal! Lembre-se de abrir o app de nutrição para enviar seu peso e check-in.</span></a>;
 }
 
 function Training({userId,studentId,admin,embedded=false,showProfile,accessActive,preferredSheetId,initialSheets,initial,onDeleted}: {userId:string;studentId:string;admin:boolean;embedded?:boolean;showProfile:boolean;accessActive:boolean;preferredSheetId?:string;initialSheets:Sheet[];initial:Data;onDeleted:()=>void}) {

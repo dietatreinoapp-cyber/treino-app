@@ -21,7 +21,7 @@ it("posts the saved workout to nutrition with the authenticated email and 60 ela
   expect(await sendCompletedWorkout({ data: { sessionId: "workout-unique" } })).toEqual({ ok: true });
   expect(state.eq).toHaveBeenCalledWith("user_id", "student");
   const [url, request] = state.fetch.mock.calls[0] ?? [];
-  expect(url).toBe("https://nutrition-hub-kit.lovable.app/api/public/workouts");
+  expect(url).toBe("https://dietaetreino.app.br/api/public/workouts");
   expect(request.method).toBe("POST");
   expect(request.headers["Content-Type"]).toBe("application/json");
   expect(JSON.parse(request.body)).toEqual({ email: "student@example.test", activity: "Musculação", met: 6.0, minutes: 60, date: "2026-10-24", external_id: "workout-unique", details: { kind: "strength", title: "Treino", exercises: [{ name: "Exercício", group: "", sets: [] }] } });
@@ -101,7 +101,7 @@ it("resends the whole history to nutrition with each exercise muscle group", asy
   ] }, error: null });
   expect(await syncNutritionHistory()).toEqual({ ok: true, count: 2 });
   const [url, request] = state.fetch.mock.calls[0] ?? [];
-  expect(url).toBe("https://nutrition-hub-kit.lovable.app/api/public/workouts");
+  expect(url).toBe("https://dietaetreino.app.br/api/public/workouts");
   expect(JSON.parse(request.body)).toEqual({ email: "student@example.test", sessions: [
     { activity: "Musculação", minutes: 30, met: 6, date: "2026-10-24", external_id: "s1", details: { kind: "strength", title: "Treino A (Hipertrofia)", exercises: [{ name: "Agachamento livre", group: "Quadríceps", sets: [{ kg: 100, reps: 8 }] }] } },
     { activity: "Caminhada na rua", minutes: 20, met: 3.3, date: "2026-10-24", external_id: "walk", details: { kind: "cardio", title: "Cardio (Caminhada na rua)", distance_km: null, pace: null } },

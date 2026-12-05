@@ -34,7 +34,7 @@ it("requires a nonce", async () => {
 it("restricts frame ancestors while preserving unrelated CSP directives", () => {
   const response = allowNutritionFrame(new Response("ok", { headers: { "Content-Security-Policy": "default-src 'self'; frame-ancestors 'none'", "X-Frame-Options": "DENY" } }));
   expect(response.headers.get("Content-Security-Policy")).toBe(
-    "default-src 'self'; frame-ancestors 'self' https://nutrition-hub-kit.lovable.app https://*.lovable.app http://localhost:8080 http://localhost:8081 http://127.0.0.1:8080 http://127.0.0.1:8081",
+    "default-src 'self'; frame-ancestors 'self' https://dietaetreino.app.br https://*.dietaetreino.app.br https://nutrition-hub-kit.lovable.app https://*.lovable.app http://localhost:8080 http://localhost:8081 http://127.0.0.1:8080 http://127.0.0.1:8081",
   );
   expect(response.headers.has("X-Frame-Options")).toBe(false);
 });

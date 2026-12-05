@@ -30,7 +30,8 @@ export async function validateNutritionSso(token: string, secret: string, nowSec
   return { ...claims, email: claims.email.toLowerCase() };
 }
 
-const productionFrameAncestors = "'self' https://nutrition-hub-kit.lovable.app https://*.lovable.app";
+const productionFrameAncestors =
+  "'self' https://dietaetreino.app.br https://*.dietaetreino.app.br https://nutrition-hub-kit.lovable.app https://*.lovable.app";
 const localFrameAncestors = "http://localhost:8080 http://localhost:8081 http://127.0.0.1:8080 http://127.0.0.1:8081";
 
 /** Allow the nutrition app (prod + local Vite) to embed training sheets. */
