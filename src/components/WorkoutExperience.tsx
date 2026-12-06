@@ -22,6 +22,7 @@ import { StudentProfile } from "@/components/StudentProfile";
 import { NoticeModal } from "@/components/StudentNotices";
 import { WorkoutOnboarding } from "@/components/WorkoutOnboarding";
 import { nutritionDiaryUrlFromBrowser } from "@/lib/partner-apps";
+import { postTrainingEmbedChromeToParent } from "@/lib/training-embed-chrome";
 
 type Data = { historyRevision: number; history: Session[]; drafts: Record<string, WorkoutDraft> };
 const json = (value: unknown) => value as Json;
@@ -213,6 +214,11 @@ function Training({userId,studentId,admin,embedded=false,showProfile,accessActiv
   const latest = useRef({history, drafts, pending, accessActive,historyRevision});
   latest.current = {history, drafts, pending, accessActive,historyRevision};
   const own=userId===studentId;
+  useEffect(() => {
+    if (!embedded || admin || !own) return;
+    postTrainingEmbedChromeToParent(started);
+    return () => postTrainingEmbedChromeToParent(false);
+  }, [embedded, admin, own, started]);
   const sheet=sheets.find(s => s.id===sheetId) ?? sheets[0];
   const day=sheet?.plan.find(d => d.id===dayId) ?? sheet?.plan[0];
   const draftKey=sheet && day ? `${sheet.id}:${day.id}` : "";
