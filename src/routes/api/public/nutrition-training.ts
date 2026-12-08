@@ -2,7 +2,40 @@ import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod";
 import type { Json } from "@/integrations/supabase/types";
 import { validateNutritionSso } from "@/lib/nutrition-sso";
-import { newId, normalizeBisets, normalizeMuscleGroup, type Day, type Exercise } from "@/lib/workout";
+import { newId, normalizeBisets, normalizeMuscleGroup, TEMPLATE_BANK_ID, type Day, type Exercise } from "@/lib/workout";
+
+async function ensureTrainerStudentAccess(
+  supabaseAdmin: Awaited<typeof import("@/integrations/supabase/client.server")>["supabaseAdmin"],
+  trainerId: string,
+  studentEmail: string,
+): Promise<{ ok: true; userId: string | null } | { ok: false; status: number; error: string }> {
+  const email = studentEmail.toLowerCase();
+  const access = await supabaseAdmin.from("student_access").select("user_id,trainer_id").eq("email", email).maybeSingle();
+  if (access.error) return { ok: false, status: 500, error: "Failed to locate student" };
+
+  if (access.data) {
+    const owner = access.data.trainer_id;
+    if (owner && owner !== trainerId) return { ok: false, status: 403, error: "Access denied" };
+    if (!owner) {
+      const claim = await supabaseAdmin.from("student_access").update({ trainer_id: trainerId }).eq("email", email);
+      if (claim.error) return { ok: false, status: 500, error: "Failed to locate student" };
+    }
+    return { ok: true, userId: access.data.user_id };
+  }
+
+  const studentLink = await supabaseAdmin.auth.admin.generateLink({ type: "magiclink", email });
+  const studentUser = studentLink.data.user;
+  const userId =
+    !studentLink.error && studentUser?.email?.trim().toLowerCase() === email ? studentUser.id : null;
+
+  const enrolled = await supabaseAdmin.from("student_access").insert({
+    email,
+    user_id: userId,
+    trainer_id: trainerId,
+  });
+  if (enrolled.error) return { ok: false, status: 500, error: "Failed to enroll student" };
+  return { ok: true, userId };
+}
 
 const MAX_BODY_BYTES = 262_144;
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
@@ -168,9 +201,11 @@ export async function handleNutritionTraining(request: Request): Promise<Respons
       return reply({ exercises: data ?? [] }, 200);
     }
 
+    const trainerId = requester.id;
+
     if (parsed.data.action === "list_sheets") {
       const filterEmail = parsed.data.student_email?.toLowerCase();
-      const accessRes = await supabaseAdmin.from("student_access").select("email,user_id");
+      const accessRes = await supabaseAdmin.from("student_access").select("email,user_id").eq("trainer_id", trainerId);
       if (accessRes.error) return reply({ error: "Failed to load students" }, 500);
       const emailByUserId = new Map<string, string>();
       let filterUserId: string | null = null;
@@ -185,6 +220,7 @@ export async function handleNutritionTraining(request: Request): Promise<Respons
       let query = supabaseAdmin
         .from("training_sheets")
         .select("id,name,student_id,starts_on,ends_on,active,created_at,plan")
+        .or(`trainer_id.eq.${trainerId},and(student_id.eq.${TEMPLATE_BANK_ID},trainer_id.is.null)`)
         .order("created_at", { ascending: false });
       if (filterUserId) query = query.eq("student_id", filterUserId);
       const sheetsRes = await query;
@@ -210,15 +246,16 @@ export async function handleNutritionTraining(request: Request): Promise<Respons
 
     const payload = sheetParsed.data;
     const studentEmail = payload.student_email.toLowerCase();
-    const access = await supabaseAdmin.from("student_access").select("user_id,email").eq("email", studentEmail).maybeSingle();
-    if (access.error) return reply({ error: "Failed to locate student" }, 500);
+    const enrolled = await ensureTrainerStudentAccess(supabaseAdmin, trainerId, studentEmail);
+    if (!enrolled.ok) return reply({ error: enrolled.error }, enrolled.status);
 
-    let studentId = access.data?.user_id ?? null;
+    let studentId = enrolled.userId;
     if (!studentId) {
       const studentLink = await supabaseAdmin.auth.admin.generateLink({ type: "magiclink", email: studentEmail });
       const studentUser = studentLink.data.user;
       if (!studentLink.error && studentUser?.email?.trim().toLowerCase() === studentEmail) {
         studentId = studentUser.id;
+        await supabaseAdmin.from("student_access").update({ user_id: studentId }).eq("email", studentEmail).eq("trainer_id", trainerId);
       }
     }
     if (!studentId) return reply({ error: "Student not found" }, 404);
@@ -230,6 +267,7 @@ export async function handleNutritionTraining(request: Request): Promise<Respons
       .from("training_sheets")
       .insert({
         student_id: studentId,
+        trainer_id: trainerId,
         name: payload.name,
         plan: normalizedPlan as unknown as Json,
         active: payload.active,
@@ -250,6 +288,7 @@ export async function handleNutritionTraining(request: Request): Promise<Respons
         .from("training_sheets")
         .update({ active: false })
         .eq("student_id", studentId)
+        .eq("trainer_id", trainerId)
         .eq("active", true)
         .neq("id", insertRes.data.id);
       deactivationFailed = Boolean(deactivate.error);

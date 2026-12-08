@@ -12,6 +12,7 @@ import type { Sheet } from "@/components/WorkoutReports";
 import { loadTrend, duplicatePlan, sheetExpired, sheetWeek, studentInactive, trainingFrequency, type Day, type Session } from "@/lib/workout";
 import { NoticeComposer } from "@/components/StudentNotices";
 import { SheetGeneratorDialog } from "@/components/SheetGeneratorDialog";
+import { trainerOwnedSheetsOrFilter } from "@/lib/trainer-scope";
 
 export type Student = { email: string; user_id: string | null; active: boolean; registered: boolean; nickname: string };
 
@@ -67,38 +68,44 @@ export function TrainerManagement({view, students, trainerId, onRefresh, onStude
   useEffect(() => {
     if (view !== "alunos") return;
     let cancelled = false;
-    const loadFrequency = () => void Promise.all([supabase.from("user_data").select("user_id,history"), supabase.from("training_sheets").select("student_id,plan,starts_on,ends_on").eq("active", true)]).then(([data, sheets]) => {
+    const rosterIds = students.map(s => s.user_id).filter((id): id is string => Boolean(id));
+    const loadFrequency = () => void Promise.all([
+      rosterIds.length
+        ? supabase.from("user_data").select("user_id,history").in("user_id", rosterIds)
+        : Promise.resolve({ data: [] as { user_id: string; history: unknown }[], error: null }),
+      supabase.from("training_sheets").select("student_id,plan,starts_on,ends_on").eq("active", true).or(trainerOwnedSheetsOrFilter(trainerId)),
+    ]).then(([data, sheets]) => {
       if (cancelled || data?.error || sheets?.error || !data?.data || !sheets?.data) return;
       const active = new Map(sheets.data.map(s => [s.student_id, s]));
       setFrequency(new Map(data.data.map(d => {const h=(d.history ?? []) as unknown as Session[];const sh=active.get(d.user_id);const wk=sheetWeek(sh?.starts_on,sh?.ends_on);return [d.user_id, {...trainingFrequency(h, sh ? (sh.plan as unknown as Day[]).length : 0), ...(wk ? {sheetWeek:wk} : {}), inactive: studentInactive(h), trend: loadTrend(h)}];})));
     }).catch(() => {});
     loadFrequency();
-    const channel = supabase.channel(`trainer-frequency-${Math.random().toString(36).slice(2)}`).on("postgres_changes", {event: "*", schema: "public", table: "user_data"}, loadFrequency).subscribe();
+    const channel = supabase.channel(`trainer-frequency-${trainerId}`).on("postgres_changes", {event: "*", schema: "public", table: "user_data"}, loadFrequency).subscribe();
     const timer = window.setInterval(loadFrequency, 60000);
     return () => {cancelled = true; window.clearInterval(timer); void supabase.removeChannel(channel);};
-  }, [view, students]);
+  }, [view, students, trainerId]);
   useEffect(() => {
     if (view !== "alunos") return;
     let cancelled = false;
-    void supabase.from("training_sheets").select("student_id,ends_on").eq("active", true).not("ends_on", "is", null).then(result => {
+    void supabase.from("training_sheets").select("student_id,ends_on").eq("active", true).or(trainerOwnedSheetsOrFilter(trainerId)).not("ends_on", "is", null).then(result => {
       if (!cancelled && !result.error) setExpired(new Set(result.data.filter(r => sheetExpired(r.ends_on)).map(r => r.student_id)));
     });
     return () => {cancelled = true;};
-  }, [view, students]);
+  }, [view, students, trainerId]);
   useEffect(() => {
     if (view !== "biblioteca") return;
     let cancelled = false;
     setLoading(true); setFailed(false);
     (async () => {
-      const f = await supabase.from("sheet_folders").select("id,name").order("name");
+      const f = await supabase.from("sheet_folders").select("id,name").eq("trainer_id", trainerId).order("name");
       if(!cancelled && !f?.error)setFolders(f?.data ?? []);
-      const pending = await supabase.from("pending_training_sheets").select("id,student_email,name").order("created_at",{ascending:false});
+      const pending = await supabase.from("pending_training_sheets").select("id,student_email,name").eq("trainer_id", trainerId).order("created_at",{ascending:false});
       if(cancelled)return;
       if(pending.error){setMessage("Não foi possível carregar as fichas pendentes.");setFailed(true);setLoading(false);return;}
       setQueued(pending.data ?? []);
       const rows: Sheet[] = [];
       for (let offset = 0; ; offset += 500) {
-        const result = await supabase.from("training_sheets").select("*").order("created_at", {ascending: false}).order("id").range(offset, offset + 499);
+        const result = await supabase.from("training_sheets").select("*").or(trainerOwnedSheetsOrFilter(trainerId)).order("created_at", {ascending: false}).order("id").range(offset, offset + 499);
         if (cancelled) return;
         if (result.error) {setMessage("Não foi possível carregar a biblioteca."); setFailed(true); setLoading(false); return;}
         rows.push(...(result.data ?? []).map(s => ({...s, plan: s.plan as unknown as Day[], guidelines: s.guidelines as string[][] | null})));
@@ -107,7 +114,7 @@ export function TrainerManagement({view, students, trainerId, onRefresh, onStude
       if (!cancelled) {setLibrary(rows); setLoading(false);}
     })();
     return () => {cancelled = true;};
-  }, [view, revision]);
+  }, [view, revision, trainerId]);
   const refresh = async () => {await onRefresh();};
   const register = async (event: React.FormEvent) => {
     event.preventDefault(); setBusy(true); setMessage(""); setFailed(false);
@@ -172,7 +179,7 @@ export function TrainerManagement({view, students, trainerId, onRefresh, onStude
     if (result.error) {setFailed(true); setMessage("Não foi possível concluir. Tente novamente."); return false;}
     setMessage(ok); setRevision(v => v + 1); return true;
   };
-  const createFolder = () => run(() => supabase.from("sheet_folders").insert({name: "Nova pasta"}), "Pasta criada. Toque no lápis para renomear.");
+  const createFolder = () => run(() => supabase.from("sheet_folders").insert({name: "Nova pasta", trainer_id: trainerId}), "Pasta criada. Toque no lápis para renomear.");
   const saveFolder = async (e: FormEvent) => {e.preventDefault(); if (await run(() => supabase.from("sheet_folders").update({name: folderName.trim() || "Pasta"}).eq("id", renamingFolder), "Pasta renomeada.")) setRenamingFolder("");};
   const deleteFolder = (id: string) => {if (window.confirm("Excluir esta pasta? As fichas dentro dela não serão apagadas.")) {setFolderFilter("all"); void run(() => supabase.from("sheet_folders").delete().eq("id", id), "Pasta excluída. As fichas foram mantidas.");}};
   const saveSheetName = async (e: FormEvent) => {e.preventDefault(); if (!sheetName.trim()) return; if (await run(() => supabase.from("training_sheets").update({name: sheetName.trim(), updated_at: new Date().toISOString()}).eq("id", editingSheet), "Nome da ficha atualizado.")) setEditingSheet("");};
@@ -180,7 +187,7 @@ export function TrainerManagement({view, students, trainerId, onRefresh, onStude
     const folder_id = folder || null;
     const ok = mode === "move"
       ? await run(() => supabase.from("training_sheets").update({folder_id}).eq("id", s.id), "Ficha movida.")
-      : await run(() => supabase.from("training_sheets").insert({student_id: s.student_id, name: `${s.name} · Cópia`, plan: duplicatePlan(s.plan) as unknown as Json, active: false, guidelines: (s.guidelines ?? null) as unknown as Json, cardio_goal_minutes: s.cardio_goal_minutes ?? null, folder_id}), "Ficha copiada para a pasta.");
+      : await run(() => supabase.from("training_sheets").insert({student_id: s.student_id, trainer_id: trainerId, name: `${s.name} · Cópia`, plan: duplicatePlan(s.plan) as unknown as Json, active: false, guidelines: (s.guidelines ?? null) as unknown as Json, cardio_goal_minutes: s.cardio_goal_minutes ?? null, folder_id}), "Ficha copiada para a pasta.");
     if (ok) setFolderAction(null);
   };
   const deleteLibrarySheet=async (id:string,pending:boolean) => {
@@ -272,6 +279,7 @@ export function TrainerManagement({view, students, trainerId, onRefresh, onStude
       open={generatorOpen}
       onOpenChange={setGeneratorOpen}
       students={students}
+      trainerId={trainerId}
       defaultTargetId={generatorTarget}
       onCreated={(sheetId, targetStudentId) => {
         setMessage("Ficha gerada e salva com sucesso.");

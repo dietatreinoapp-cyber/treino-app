@@ -7,11 +7,30 @@ const { rpc, range, changeAccess } = vi.hoisted(() => ({rpc: vi.fn(), range: vi.
 vi.mock("@tanstack/react-start",() => ({useServerFn:(fn:unknown) => fn}));
 vi.mock("@/lib/student-access.functions",() => ({changeStudentAccess:changeAccess,removeStudent:vi.fn()}));
 vi.mock("@/lib/sheet-generator.functions",() => ({generateSheetFromText:vi.fn()}));
-vi.mock("@/integrations/supabase/client", () => ({supabase: {
-  rpc,
-  from: (table:string) => table === "pending_training_sheets" ? {select: () => ({order: async () => ({data:[],error:null})})} : {select: () => ({order: () => ({order: () => ({range})}),eq: () => ({not: async () => ({data:[],error:null})})})},
-  channel: () => { const c = { on: () => c, subscribe: () => c }; return c; }, removeChannel: async () => {},
-}}));
+vi.mock("@/integrations/supabase/client", () => {
+  const empty = async () => ({ data: [] as unknown[], error: null });
+  const chain = () => {
+    const q = {
+      select: () => q,
+      eq: () => q,
+      or: () => q,
+      in: () => q,
+      not: () => q,
+      order: () => q,
+      range,
+      then: (resolve: (value: { data: unknown[]; error: null }) => unknown) => empty().then(resolve),
+    };
+    return q;
+  };
+  return { supabase: {
+    rpc,
+    from: (table: string) => table === "pending_training_sheets"
+      ? { select: () => ({ eq: () => ({ order: async () => ({ data: [], error: null }) }) }) }
+      : chain(),
+    channel: () => { const c = { on: () => c, subscribe: () => c }; return c; },
+    removeChannel: async () => {},
+  } };
+});
 const students: Student[] = [
   {email:"one@example.test",nickname:"Aluno Um",user_id:"one",registered:true,active:true},
   {email:"two@example.test",nickname:"Aluno Dois",user_id:"two",registered:true,active:true},

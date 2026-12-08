@@ -14,11 +14,12 @@ type Props = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   students: Student[];
+  trainerId: string;
   defaultTargetId?: string;
   onCreated: (sheetId: string, targetStudentId: string) => void;
 };
 
-export function SheetGeneratorDialog({ open, onOpenChange, students, defaultTargetId, onCreated }: Props) {
+export function SheetGeneratorDialog({ open, onOpenChange, students, trainerId, defaultTargetId, onCreated }: Props) {
   const runGenerate = useServerFn(generateSheetFromText);
   const [targetId, setTargetId] = useState(defaultTargetId || TEMPLATE_BANK_ID);
   const [sheetName, setSheetName] = useState("");
@@ -85,6 +86,7 @@ export function SheetGeneratorDialog({ open, onOpenChange, students, defaultTarg
         .from("training_sheets")
         .insert({
           student_id: targetId,
+          trainer_id: trainerId,
           name: finalName,
           plan: preview.days as unknown as Json,
           active: !isModel && activate,

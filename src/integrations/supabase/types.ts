@@ -110,6 +110,7 @@ export type Database = {
           name: string
           plan: Json
           student_email: string
+          trainer_id: string | null
         }
         Insert: {
           created_at?: string
@@ -117,6 +118,7 @@ export type Database = {
           name: string
           plan: Json
           student_email: string
+          trainer_id?: string | null
         }
         Update: {
           created_at?: string
@@ -124,6 +126,7 @@ export type Database = {
           name?: string
           plan?: Json
           student_email?: string
+          trainer_id?: string | null
         }
         Relationships: [
           {
@@ -140,16 +143,19 @@ export type Database = {
           created_at: string
           id: string
           name: string
+          trainer_id: string | null
         }
         Insert: {
           created_at?: string
           id?: string
           name?: string
+          trainer_id?: string | null
         }
         Update: {
           created_at?: string
           id?: string
           name?: string
+          trainer_id?: string | null
         }
         Relationships: []
       }
@@ -159,6 +165,7 @@ export type Database = {
           created_at: string
           email: string
           nickname: string
+          trainer_id: string | null
           user_id: string | null
         }
         Insert: {
@@ -166,6 +173,7 @@ export type Database = {
           created_at?: string
           email: string
           nickname?: string
+          trainer_id?: string | null
           user_id?: string | null
         }
         Update: {
@@ -173,6 +181,7 @@ export type Database = {
           created_at?: string
           email?: string
           nickname?: string
+          trainer_id?: string | null
           user_id?: string | null
         }
         Relationships: []
@@ -227,6 +236,7 @@ export type Database = {
           repeat: string
           starts_at: string
           student_email: string | null
+          trainer_id: string | null
         }
         Insert: {
           created_at?: string
@@ -235,6 +245,7 @@ export type Database = {
           repeat?: string
           starts_at?: string
           student_email?: string | null
+          trainer_id?: string | null
         }
         Update: {
           created_at?: string
@@ -243,6 +254,7 @@ export type Database = {
           repeat?: string
           starts_at?: string
           student_email?: string | null
+          trainer_id?: string | null
         }
         Relationships: []
       }
@@ -259,6 +271,7 @@ export type Database = {
           plan: Json
           starts_on: string | null
           student_id: string
+          trainer_id: string | null
           updated_at: string
         }
         Insert: {
@@ -273,6 +286,7 @@ export type Database = {
           plan?: Json
           starts_on?: string | null
           student_id: string
+          trainer_id?: string | null
           updated_at?: string
         }
         Update: {
@@ -287,6 +301,7 @@ export type Database = {
           plan?: Json
           starts_on?: string | null
           student_id?: string
+          trainer_id?: string | null
           updated_at?: string
         }
         Relationships: [

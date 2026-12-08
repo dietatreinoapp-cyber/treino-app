@@ -16,12 +16,13 @@ const state = vi.hoisted(() => ({
     { id: "e1", name: "Agachamento livre", muscle_group: "Quadríceps" },
     { id: "e2", name: "Supino reto", muscle_group: "Peito" },
   ],
-  students: [{ email: "aluno@example.test", user_id: "student-1" }],
+  students: [{ email: "aluno@example.test", user_id: "student-1", trainer_id: "trainer-1" }],
   sheets: [
     {
       id: "sheet-1",
       name: "Ficha 1",
       student_id: "student-1",
+      trainer_id: "trainer-1",
       starts_on: "2026-11-01",
       ends_on: "2026-12-01",
       active: true,
@@ -54,11 +55,21 @@ vi.mock("@/integrations/supabase/client.server", () => ({
       }
       if (table === "student_access") {
         let emailFilter: string | null = null;
+        let trainerFilter: string | null = null;
         const q = {
           select: () => q,
-          eq: (_col: string, val: string) => { emailFilter = val; return q; },
+          eq: (col: string, val: string) => {
+            if (col === "email") emailFilter = val;
+            if (col === "trainer_id") trainerFilter = val;
+            return q;
+          },
           maybeSingle: async () => ({ error: null, data: state.students.find(s => s.email === emailFilter) ?? null }),
-          then: (resolve: (v: unknown) => void) => resolve({ error: null, data: state.students }),
+          insert: () => ({ error: null }),
+          update: () => ({ eq: () => ({ eq: async () => ({ error: null }) }) }),
+          then: (resolve: (v: unknown) => void) => resolve({
+            error: null,
+            data: state.students.filter(s => !trainerFilter || s.trainer_id === trainerFilter),
+          }),
         };
         return q;
       }
@@ -67,6 +78,7 @@ vi.mock("@/integrations/supabase/client.server", () => ({
         const q = {
           select: () => q,
           order: () => q,
+          or: () => q,
           eq: (col: string, val: string) => { if (col === "student_id") studentFilter = val; return q; },
           update: (patch: Record<string, unknown>) => {
             const filters: Record<string, string> = {};
@@ -199,6 +211,7 @@ it("saves a new active sheet, deactivates previous active sheet, and returns id"
   const json = await res.json();
   expect(json).toMatchObject({ ok: true, id: "new-sheet-id", sheet: { name: "Hipertrofia Nova", student_email: "aluno@example.test", active: true } });
   expect(state.inserted?.["student_id"]).toBe("student-1");
+  expect(state.inserted?.["trainer_id"]).toBe("trainer-1");
   expect(state.inserted?.["guidelines"]).toEqual([["RIR", "Manter RIR 1-2"]]);
   const plan = state.inserted?.["plan"] as { exercises: { biset?: string }[] }[];
   expect(plan[0]?.exercises[0]?.biset).toBeTruthy();
@@ -212,7 +225,7 @@ it("inserts the new sheet before deactivating the previous one, excluding the ne
   expect(state.deactivated).toHaveLength(1);
   expect(state.deactivated[0]).toMatchObject({
     patch: { active: false },
-    filters: { student_id: "student-1", active: "true", "!id": "new-sheet-id" },
+    filters: { student_id: "student-1", trainer_id: "trainer-1", active: "true", "!id": "new-sheet-id" },
   });
 });
 

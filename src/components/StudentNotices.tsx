@@ -48,13 +48,13 @@ export function NoticeComposer({ students, trainerId }: { students: Student[]; t
   const [note, setNote] = useState("");
   const [when, setWhen] = useState("");
   const [repeat, setRepeat] = useState("none");
-  const load = async () => { try { const r = await supabase.from("student_notices").select("*").order("created_at", { ascending: false }).limit(20); if (!r.error && r.data) setSent(r.data); } catch { setNote("Não foi possível carregar os avisos."); } };
-  useEffect(() => { void load(); }, []);
+  const load = async () => { try { const r = await supabase.from("student_notices").select("*").eq("trainer_id", trainerId).order("created_at", { ascending: false }).limit(20); if (!r.error && r.data) setSent(r.data); } catch { setNote("Não foi possível carregar os avisos."); } };
+  useEffect(() => { void load(); }, [trainerId]);
   const send = async (e: FormEvent) => {
     e.preventDefault();
     const text = message.trim();
     if (!text || text.length > 2000) return;
-    const r = await supabase.from("student_notices").insert({ message: text, student_email: target || null, repeat, ...(when ? { starts_at: new Date(when).toISOString() } : {}) });
+    const r = await supabase.from("student_notices").insert({ message: text, student_email: target || null, trainer_id: trainerId, repeat, ...(when ? { starts_at: new Date(when).toISOString() } : {}) });
     if (r.error) { setNote("Não foi possível enviar o aviso."); return; }
     setMessage(""); setNote(when && new Date(when) > new Date() ? "Aviso agendado." : target ? "Aviso enviado ao aluno." : "Aviso enviado a todos os alunos."); setWhen(""); setRepeat("none"); void load();
   };
