@@ -10,6 +10,7 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as ApiPublicNutritionProfessionalsRouteImport } from './routes/api/public/nutrition-professionals'
 import { Route as ApiPublicNutritionSsoRouteImport } from './routes/api/public/nutrition-sso'
 import { Route as ApiPublicNutritionTrainingRouteImport } from './routes/api/public/nutrition-training'
 
@@ -18,6 +19,12 @@ const IndexRoute = IndexRouteImport.update({
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicNutritionProfessionalsRoute =
+  ApiPublicNutritionProfessionalsRouteImport.update({
+    id: '/api/public/nutrition-professionals',
+    path: '/api/public/nutrition-professionals',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicNutritionSsoRoute = ApiPublicNutritionSsoRouteImport.update({
   id: '/api/public/nutrition-sso',
   path: '/api/public/nutrition-sso',
@@ -32,35 +39,47 @@ const ApiPublicNutritionTrainingRoute =
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/api/public/nutrition-professionals': typeof ApiPublicNutritionProfessionalsRoute
   '/api/public/nutrition-sso': typeof ApiPublicNutritionSsoRoute
   '/api/public/nutrition-training': typeof ApiPublicNutritionTrainingRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/api/public/nutrition-professionals': typeof ApiPublicNutritionProfessionalsRoute
   '/api/public/nutrition-sso': typeof ApiPublicNutritionSsoRoute
   '/api/public/nutrition-training': typeof ApiPublicNutritionTrainingRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/api/public/nutrition-professionals': typeof ApiPublicNutritionProfessionalsRoute
   '/api/public/nutrition-sso': typeof ApiPublicNutritionSsoRoute
   '/api/public/nutrition-training': typeof ApiPublicNutritionTrainingRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
-    '/' | '/api/public/nutrition-sso' | '/api/public/nutrition-training'
+    | '/'
+    | '/api/public/nutrition-professionals'
+    | '/api/public/nutrition-sso'
+    | '/api/public/nutrition-training'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/api/public/nutrition-sso' | '/api/public/nutrition-training'
+  to:
+    | '/'
+    | '/api/public/nutrition-professionals'
+    | '/api/public/nutrition-sso'
+    | '/api/public/nutrition-training'
   id:
     | '__root__'
     | '/'
+    | '/api/public/nutrition-professionals'
     | '/api/public/nutrition-sso'
     | '/api/public/nutrition-training'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  ApiPublicNutritionProfessionalsRoute: typeof ApiPublicNutritionProfessionalsRoute
   ApiPublicNutritionSsoRoute: typeof ApiPublicNutritionSsoRoute
   ApiPublicNutritionTrainingRoute: typeof ApiPublicNutritionTrainingRoute
 }
@@ -72,6 +91,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/nutrition-professionals': {
+      id: '/api/public/nutrition-professionals'
+      path: '/api/public/nutrition-professionals'
+      fullPath: '/api/public/nutrition-professionals'
+      preLoaderRoute: typeof ApiPublicNutritionProfessionalsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/public/nutrition-sso': {
@@ -93,6 +119,7 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  ApiPublicNutritionProfessionalsRoute: ApiPublicNutritionProfessionalsRoute,
   ApiPublicNutritionSsoRoute: ApiPublicNutritionSsoRoute,
   ApiPublicNutritionTrainingRoute: ApiPublicNutritionTrainingRoute,
 }
