@@ -58,6 +58,12 @@ it("uses at least 16px text on per-set observations to avoid sticky iOS zoom", (
   render(<Harness edit={false}/>);
   expect(screen.getByLabelText("Observação exercício 1 série 1")).toHaveClass("text-base");
 });
+it("keeps set number and rep target on one line", () => {
+  const { container } = render(<Harness edit={false}/>);
+  const label = container.querySelector("div.bg-set-surface > p");
+  expect(label?.textContent).toMatch(/Série 1 · .* reps/);
+  expect(label).toHaveClass("whitespace-nowrap");
+});
 it("keeps the 2ª opção switchable without showing its hint line under the exercise name", () => {
   const ex: Exercise = {id:"x",name:"Supino",group:"Peito",sets:1,reps:10,rir:"",note:"",alternative:{name:"Remada baixa neutra",group:"Costas"}};
   const log: ExerciseLog = {exerciseId:"x",name:"Supino",group:"Peito",rir:"",note:"",sets:[{load:"",reps:""}]};
