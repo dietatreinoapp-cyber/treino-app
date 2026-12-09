@@ -54,6 +54,10 @@ it("shows 0 as the placeholder for load and repetitions before filling", () => {
   expect(screen.getByLabelText("Carga exercício 1 série 1")).toHaveAttribute("placeholder","0");
   expect(screen.getByLabelText("Repetições exercício 1 série 1")).toHaveAttribute("placeholder","0");
 });
+it("uses at least 16px text on per-set observations to avoid sticky iOS zoom", () => {
+  render(<Harness edit={false}/>);
+  expect(screen.getByLabelText("Observação exercício 1 série 1")).toHaveClass("text-base");
+});
 it("keeps the 2ª opção switchable without showing its hint line under the exercise name", () => {
   const ex: Exercise = {id:"x",name:"Supino",group:"Peito",sets:1,reps:10,rir:"",note:"",alternative:{name:"Remada baixa neutra",group:"Costas"}};
   const log: ExerciseLog = {exerciseId:"x",name:"Supino",group:"Peito",rir:"",note:"",sets:[{load:"",reps:""}]};
