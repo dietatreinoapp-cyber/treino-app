@@ -3,6 +3,7 @@ import { ArrowDown, ArrowUp, Trash2, Pause, ChevronDown, Check, Link2, Unlink, T
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { Button } from "@/components/ui/button";
 import { ExerciseDemoButton } from "@/components/ExerciseDemo";
+import { recoverIosInputZoomOnFocus, resetIosInputZoom } from "@/lib/ios-input-zoom";
 import { MUSCLE_GROUPS, normalizeMuscleGroup, formatDuration, elapsedWorkoutSeconds, prescription, repetitionTargets, isWholeSetValue, isLoadValue, newSetLog, exerciseProgress, type Exercise, type ExerciseLog, type LibraryExercise, type Session } from "@/lib/workout";
 
 export function ExerciseCard({ex, index, edit, started, log, last, pr, onLog, onChange, onRemove, onMove, library = [], defaultOpen = true, slotLabel, bisetRole = null, partnerName, canLinkNext = false, onToggleBiset, history = []}: {
@@ -75,7 +76,7 @@ export function ExerciseCard({ex, index, edit, started, log, last, pr, onLog, on
       {last?.sets[k]?.load ? <p className="text-[10px] text-muted-foreground">última vez{last.originalName ? ` (${last.name})` : ""}: {last.sets[k].load} kg</p> : null}
       <label className="set-pill mt-2"><input aria-label={`Repetições exercício ${index+1} série ${k+1}`} disabled={!started} inputMode="numeric" placeholder="0" value={s.reps} onChange={e => {if(isWholeSetValue(e.target.value))onLog({...log,sets: log.sets.map((x,j) => j===k ? {...x,reps: e.target.value} : x)});}}/><span className="shrink-0 text-xs text-muted-foreground">reps</span></label>
       {last?.sets[k]?.reps ? <p className="text-[10px] text-muted-foreground">última vez{last.originalName ? ` (${last.name})` : ""}: {last.sets[k].reps} reps</p> : null}
-      <input aria-label={`Observação exercício ${index+1} série ${k+1}`} disabled={!started} className="mt-2 h-9 w-full border-t border-border pt-1 text-xs disabled:opacity-50" placeholder="Observações" value={s.note ?? ""} onChange={e => onLog({...log,sets: log.sets.map((x,j) => j===k ? {...x,note: e.target.value} : x)})}/>
+      <input aria-label={`Observação exercício ${index+1} série ${k+1}`} disabled={!started} className="mt-2 h-9 w-full border-t border-border pt-1 text-base disabled:opacity-50" placeholder="Observações" value={s.note ?? ""} onChange={e => onLog({...log,sets: log.sets.map((x,j) => j===k ? {...x,note: e.target.value} : x)})} onFocus={recoverIosInputZoomOnFocus} onBlur={resetIosInputZoom}/>
     </div>)}</div>
     </>}
   </article>;
